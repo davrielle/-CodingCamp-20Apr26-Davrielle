@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Task Deletion</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .task-item {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .task-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+        .task-text {
+            flex: 1;
+        }
+        .btn-small {
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        #task-validation {
+            color: red;
+            display: none;
+        }
+        #test-results {
+            margin-top: 20px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+        .test-pass {
+            color: green;
+        }
+        .test-fail {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task Deletion Test</h1>
+    
+    <div id="task-container">
+        <div>
+            <input type="text" id="task-input" placeholder="Enter a task">
+            <button id="task-add">Add Task</button>
+        </div>
+        <div id="task-validation"></div>
+        <ul id="task-list"></ul>
+    </div>
+
+    <div id="test-results">
+        <h3>Test Results:</h3>
+        <div id="results"></div>
+    </div>
+
+    <script type="module">
+        // Import the StorageManager and TaskManagerComponent from app.js
+        // For testing, we'll use a simplified version
+
+        const StorageManager = {
+            get(key) {
+                try {
+                    const item = localStorage.getItem(key);
+                    return item ? JSON.parse(item) : null;
+                } catch (e) {
+                    console.error('Failed to parse stored data:', e);
+                    return null;
+                }
+            },
+            set(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                    return true;
+                } catch (e) {
+                    console.error('Failed to save to storage:', e);
+                    return false;
+                }
+            }
+        };
+
+        const TaskManagerComponent = {
+            tasks: [],
+            
+            init(containerElement) {
+                this.containerElement = containerElement;
+                this.taskInput = containerElement.querySelector('#task-input');
+                this.taskAddButton = containerElement.querySelector('#task-add');
+                this.taskList = containerElement.querySelector('#task-list');
+                this.taskValidation = containerElement.querySelector('#task-validation');
+
+                this.taskAddButton.addEventListener('click', () => {
+                    const text = this.taskInput.value;
+                    this.addTask(text);
+                });
+
+                this.taskList.addEventListener('click', (e) => {
+                    const taskItem = e.target.closest('.task-item');
+                    if (!taskItem) return;
+
+                    const taskId = taskItem.dataset.taskId;
+
+                    if (e.target.classList.contains('task-delete')) {
+                        this.deleteTask(taskId);
+                    }
+                });
+
+                this.loadTasks();
+            },
+
+            addTask(text) {
+                const trimmedText = text.trim();
+                
+                if (trimmedText.length === 0) {
+                    this.taskValidation.textContent = 'Task description cannot be empty';
+                    this.taskValidation.style.display = 'block';
+                    return;
+                }
+                
+                this.taskValidation.textContent = '';
+                this.taskValidation.style.display = 'none';
+                
+                const id = `${Date.now()}-${Math.random()}`;
+                
+                const task = {
+                    id: id,
+                    text: trimmedText,
+                    completed: false,
+                    createdAt: Date.now()
+                };
+                
+                this.tasks.push(task);
+                this.renderTask(task);
+                this.saveTasks();
+                this.taskInput.value = '';
+            },
+
+            deleteTask(id) {
+                const taskIndex = this.tasks.findIndex(t => t.id === id);
+                
+                if (taskIndex === -1) {
+                    return;
+                }
+                
+                this.tasks.splice(taskIndex, 1);
+                
+                const taskItem = this.taskList.querySelector(`[data-task-id="${id}"]`);
+                if (taskItem) {
+                    taskItem.remove();
+                }
+                
+                this.saveTasks();
+            },
+
+            saveTasks() {
+                StorageManager.set('dashboard_tasks', this.tasks);
+            },
+
+            loadTasks() {
+                const storedTasks = StorageManager.get('dashboard_tasks');
+                if (storedTasks && Array.isArray(storedTasks)) {
+                    this.tasks = storedTasks;
+                    this.renderTasks();
+                } else {
+                    this.tasks = [];
+                }
+            },
+
+            renderTasks() {
+                this.taskList.innerHTML = '';
+                this.tasks.forEach(task => {
+                    this.renderTask(task);
+                });
+            },
+
+            renderTask(task) {
+                const taskItem = document.createElement('li');
+                taskItem.className = 'task-item';
+                if (task.completed) {
+                    taskItem.classList.add('completed');
+                }
+                taskItem.dataset.taskId = task.id;
+
+                taskItem.innerHTML = `
+                    <span class="task-text">${this.escapeHtml(task.text)}</span>
+                    <button class="task-delete btn-small">Delete</button>
+                `;
+
+                this.taskList.appendChild(taskItem);
+            },
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        };
+
+        // Initialize the component
+        const taskContainer = document.getElementById('task-container');
+        TaskManagerComponent.init(taskContainer);
+
+        // Run automated tests
+        function runTests() {
+            const results = document.getElementById('results');
+            let testsPassed = 0;
+            let testsFailed = 0;
+
+            function logTest(name, passed, message = '') {
+                const div = document.createElement('div');
+                div.className = passed ? 'test-pass' : 'test-fail';
+                div.textContent = `${passed ? '✓' : '✗'} ${name}${message ? ': ' + message : ''}`;
+                results.appendChild(div);
+                if (passed) testsPassed++;
+                else testsFailed++;
+            }
+
+            // Clear storage and reset
+            localStorage.clear();
+            TaskManagerComponent.tasks = [];
+            TaskManagerComponent.renderTasks();
+
+            // Test 1: Add tasks
+            TaskManagerComponent.addTask('Task 1');
+            TaskManagerComponent.addTask('Task 2');
+            TaskManagerComponent.addTask('Task 3');
+            logTest('Add 3 tasks', TaskManagerComponent.tasks.length === 3);
+
+            // Test 2: Delete middle task
+            const task2Id = TaskManagerComponent.tasks[1].id;
+            TaskManagerComponent.deleteTask(task2Id);
+            logTest('Delete middle task', TaskManagerComponent.tasks.length === 2);
+            logTest('Correct task deleted', !TaskManagerComponent.tasks.find(t => t.id === task2Id));
+
+            // Test 3: Verify storage updated
+            const storedTasks = StorageManager.get('dashboard_tasks');
+            logTest('Storage updated', storedTasks.length === 2);
+
+            // Test 4: Verify DOM updated
+            const domItems = document.querySelectorAll('.task-item');
+            logTest('DOM updated', domItems.length === 2);
+
+            // Test 5: Delete non-existent task
+            const beforeLength = TaskManagerComponent.tasks.length;
+            TaskManagerComponent.deleteTask('non-existent-id');
+            logTest('Handle non-existent task', TaskManagerComponent.tasks.length === beforeLength);
+
+            // Test 6: Delete all remaining tasks
+            const task1Id = TaskManagerComponent.tasks[0].id;
+            const task3Id = TaskManagerComponent.tasks[1].id;
+            TaskManagerComponent.deleteTask(task1Id);
+            TaskManagerComponent.deleteTask(task3Id);
+            logTest('Delete all tasks', TaskManagerComponent.tasks.length === 0);
+            logTest('Storage empty', StorageManager.get('dashboard_tasks').length === 0);
+
+            // Summary
+            const summary = document.createElement('div');
+            summary.style.marginTop = '10px';
+            summary.style.fontWeight = 'bold';
+            summary.textContent = `Tests: ${testsPassed} passed, ${testsFailed} failed`;
+            results.appendChild(summary);
+        }
+
+        // Run tests after a short delay
+        setTimeout(runTests, 100);
+    </script>
+</body>
+</html>

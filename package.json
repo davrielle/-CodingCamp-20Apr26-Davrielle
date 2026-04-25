@@ -1,0 +1,14 @@
+{
+  "name": "todo-list-life-dashboard",
+  "version": "1.0.0",
+  "description": "A productivity dashboard with tasks, timer, and quick links",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^1.0.0",
+    "jsdom": "^23.0.0"
+  }
+}

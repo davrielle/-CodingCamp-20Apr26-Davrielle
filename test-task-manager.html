@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .task-item {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .task-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+        .btn-small {
+            margin-left: 10px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        #task-validation {
+            color: red;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task Manager Component Test</h1>
+    
+    <section class="task-section" id="task-container">
+        <h2>Tasks</h2>
+        <div class="task-input-container">
+            <input 
+                type="text" 
+                id="task-input" 
+                class="task-input" 
+                placeholder="Add a new task..."
+                aria-label="New task description"
+            >
+            <button id="task-add" class="btn btn-primary">Add Task</button>
+        </div>
+        <div class="task-validation-message" id="task-validation"></div>
+        <ul class="task-list" id="task-list"></ul>
+    </section>
+
+    <script src="js/app.js"></script>
+    
+    <script>
+        // Test initialization
+        console.log('Testing TaskManagerComponent initialization...');
+        
+        // Check if component is initialized
+        setTimeout(() => {
+            console.log('TaskManagerComponent state:', {
+                tasks: TaskManagerComponent.tasks,
+                editingTaskId: TaskManagerComponent.editingTaskId,
+                containerElement: TaskManagerComponent.containerElement ? 'initialized' : 'not initialized'
+            });
+            
+            // Test loadTasks
+            console.log('Tasks loaded from storage:', TaskManagerComponent.tasks);
+            
+            // Add a test task to storage and reload
+            localStorage.setItem('dashboard_tasks', JSON.stringify([
+                { id: 'test-1', text: 'Test Task 1', completed: false, createdAt: Date.now() },
+                { id: 'test-2', text: 'Test Task 2', completed: true, createdAt: Date.now() }
+            ]));
+            
+            console.log('Added test tasks to storage. Reload the page to see them.');
+        }, 100);
+    </script>
+</body>
+</html>

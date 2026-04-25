@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greeting Component Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .greeting-section {
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        .time-display {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .date-display {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .greeting-message {
+            font-size: 32px;
+            color: #333;
+        }
+        .test-controls {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Greeting Component Test</h1>
+    
+    <section class="greeting-section" id="greeting-container">
+        <div class="time-display" id="time-display"></div>
+        <div class="date-display" id="date-display"></div>
+        <h1 class="greeting-message" id="greeting-message"></h1>
+    </section>
+
+    <div class="test-controls">
+        <h2>Test Controls</h2>
+        <p>The component should update automatically every minute.</p>
+        <button onclick="testGreeting()">Test Greeting Logic</button>
+        <button onclick="destroyComponent()">Destroy Component</button>
+        <button onclick="reinitComponent()">Reinitialize Component</button>
+        <div id="test-results" style="margin-top: 10px; font-family: monospace;"></div>
+    </div>
+
+    <script>
+        // Copy the GreetingComponent from app.js
+        const GreetingComponent = {
+            intervalId: null,
+
+            init(containerElement) {
+                this.containerElement = containerElement;
+                this.timeDisplay = containerElement.querySelector('#time-display');
+                this.dateDisplay = containerElement.querySelector('#date-display');
+                this.greetingMessage = containerElement.querySelector('#greeting-message');
+
+                this.updateDisplay();
+
+                this.intervalId = setInterval(() => {
+                    this.updateDisplay();
+                }, 60000);
+            },
+
+            updateDisplay() {
+                const now = new Date();
+
+                this.timeDisplay.textContent = now.toLocaleTimeString([], { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+
+                this.dateDisplay.textContent = now.toLocaleDateString([], {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+
+                this.greetingMessage.textContent = this.getGreeting(now);
+            },
+
+            getGreeting(date) {
+                const hour = date.getHours();
+
+                if (hour >= 5 && hour < 12) {
+                    return 'Good morning';
+                } else if (hour >= 12 && hour < 17) {
+                    return 'Good afternoon';
+                } else if (hour >= 17 && hour < 21) {
+                    return 'Good evening';
+                } else {
+                    return 'Good night';
+                }
+            },
+
+            destroy() {
+                if (this.intervalId !== null) {
+                    clearInterval(this.intervalId);
+                    this.intervalId = null;
+                }
+            }
+        };
+
+        // Initialize on load
+        const container = document.getElementById('greeting-container');
+        GreetingComponent.init(container);
+
+        // Test functions
+        function testGreeting() {
+            const testCases = [
+                { hour: 5, expected: 'Good morning' },
+                { hour: 11, expected: 'Good morning' },
+                { hour: 12, expected: 'Good afternoon' },
+                { hour: 16, expected: 'Good afternoon' },
+                { hour: 17, expected: 'Good evening' },
+                { hour: 20, expected: 'Good evening' },
+                { hour: 21, expected: 'Good night' },
+                { hour: 0, expected: 'Good night' },
+                { hour: 4, expected: 'Good night' }
+            ];
+
+            let results = '<h3>Greeting Logic Test Results:</h3>';
+            let allPassed = true;
+
+            testCases.forEach(test => {
+                const testDate = new Date();
+                testDate.setHours(test.hour);
+                const result = GreetingComponent.getGreeting(testDate);
+                const passed = result === test.expected;
+                allPassed = allPassed && passed;
+                
+                results += `<div style="color: ${passed ? 'green' : 'red'}">
+                    Hour ${test.hour}: ${result} ${passed ? '✓' : '✗ (expected: ' + test.expected + ')'}
+                </div>`;
+            });
+
+            results += `<div style="margin-top: 10px; font-weight: bold; color: ${allPassed ? 'green' : 'red'}">
+                ${allPassed ? 'All tests passed!' : 'Some tests failed!'}
+            </div>`;
+
+            document.getElementById('test-results').innerHTML = results;
+        }
+
+        function destroyComponent() {
+            GreetingComponent.destroy();
+            document.getElementById('test-results').innerHTML = '<div style="color: orange;">Component destroyed. Interval cleared.</div>';
+        }
+
+        function reinitComponent() {
+            GreetingComponent.init(container);
+            document.getElementById('test-results').innerHTML = '<div style="color: green;">Component reinitialized.</div>';
+        }
+    </script>
+</body>
+</html>

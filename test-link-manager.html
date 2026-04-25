@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Manager Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .link-section {
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .link-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .link-input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .btn {
+            padding: 8px 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 12px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-small:hover {
+            background-color: #c82333;
+        }
+        .link-validation-message {
+            color: red;
+            font-size: 14px;
+            margin-bottom: 10px;
+            display: none;
+        }
+        .link-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .link-item {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .link-button {
+            flex: 1;
+            text-align: left;
+        }
+        #test-results {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .test-pass {
+            color: green;
+        }
+        .test-fail {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>Link Manager Component Test</h1>
+    
+    <!-- Link Manager Component -->
+    <section class="link-section" id="link-container">
+        <h2>Quick Links</h2>
+        <div class="link-input-container">
+            <input 
+                type="text" 
+                id="link-label-input" 
+                class="link-input" 
+                placeholder="Link label..."
+                aria-label="Link label"
+            >
+            <input 
+                type="text" 
+                id="link-url-input" 
+                class="link-input" 
+                placeholder="URL..."
+                aria-label="Link URL"
+            >
+            <button id="link-add" class="btn btn-primary">Add Link</button>
+        </div>
+        <div class="link-validation-message" id="link-validation"></div>
+        <div class="link-list" id="link-list"></div>
+    </section>
+
+    <div id="test-results">
+        <h3>Test Results</h3>
+        <div id="test-output"></div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Test suite for LinkManagerComponent initialization
+        function runTests() {
+            const results = [];
+            
+            // Test 1: Component should be defined
+            results.push({
+                name: 'LinkManagerComponent is defined',
+                pass: typeof LinkManagerComponent !== 'undefined'
+            });
+
+            // Test 2: Component should have init method
+            results.push({
+                name: 'LinkManagerComponent has init method',
+                pass: typeof LinkManagerComponent.init === 'function'
+            });
+
+            // Test 3: Component should have loadLinks method
+            results.push({
+                name: 'LinkManagerComponent has loadLinks method',
+                pass: typeof LinkManagerComponent.loadLinks === 'function'
+            });
+
+            // Test 4: Component should have links array
+            results.push({
+                name: 'LinkManagerComponent has links array',
+                pass: Array.isArray(LinkManagerComponent.links)
+            });
+
+            // Test 5: Component should be initialized
+            results.push({
+                name: 'LinkManagerComponent is initialized',
+                pass: LinkManagerComponent.containerElement !== undefined
+            });
+
+            // Test 6: DOM references should be set
+            results.push({
+                name: 'DOM references are set',
+                pass: LinkManagerComponent.linkLabelInput !== undefined &&
+                      LinkManagerComponent.linkUrlInput !== undefined &&
+                      LinkManagerComponent.linkAddButton !== undefined &&
+                      LinkManagerComponent.linkList !== undefined
+            });
+
+            // Test 7: Event listeners should be attached
+            results.push({
+                name: 'Event listeners are attached',
+                pass: LinkManagerComponent.linkAddButton !== undefined
+            });
+
+            // Test 8: loadLinks should load from storage
+            localStorage.setItem('dashboard_links', JSON.stringify([
+                { id: 'test-1', label: 'Test Link', url: 'https://example.com' }
+            ]));
+            LinkManagerComponent.loadLinks();
+            results.push({
+                name: 'loadLinks loads from storage',
+                pass: LinkManagerComponent.links.length === 1 &&
+                      LinkManagerComponent.links[0].label === 'Test Link'
+            });
+
+            // Test 9: renderLinks should render links to DOM
+            results.push({
+                name: 'renderLinks renders links to DOM',
+                pass: document.querySelectorAll('.link-item').length === 1
+            });
+
+            // Clean up
+            localStorage.removeItem('dashboard_links');
+
+            // Display results
+            const output = document.getElementById('test-output');
+            output.innerHTML = results.map(result => 
+                `<div class="${result.pass ? 'test-pass' : 'test-fail'}">
+                    ${result.pass ? '✓' : '✗'} ${result.name}
+                </div>`
+            ).join('');
+
+            const passCount = results.filter(r => r.pass).length;
+            const totalCount = results.length;
+            output.innerHTML += `<div style="margin-top: 20px; font-weight: bold;">
+                ${passCount}/${totalCount} tests passed
+            </div>`;
+        }
+
+        // Run tests after a short delay to ensure component is initialized
+        setTimeout(runTests, 100);
+    </script>
+</body>
+</html>

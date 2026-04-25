@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List Life Dashboard</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Greeting Component -->
+        <section class="greeting-section" id="greeting-container">
+            <div class="time-display" id="time-display"></div>
+            <div class="date-display" id="date-display"></div>
+            <h1 class="greeting-message" id="greeting-message"></h1>
+        </section>
+
+        <!-- Focus Timer Component -->
+        <section class="timer-section" id="timer-container">
+            <h2>Focus Timer</h2>
+            <div class="timer-display" id="timer-display">25:00</div>
+            <div class="timer-controls">
+                <button id="timer-start" class="btn btn-primary">Start</button>
+                <button id="timer-stop" class="btn btn-secondary">Stop</button>
+                <button id="timer-reset" class="btn btn-secondary">Reset</button>
+            </div>
+            <div class="timer-completion" id="timer-completion"></div>
+        </section>
+
+        <!-- Task Manager Component -->
+        <section class="task-section" id="task-container">
+            <h2>Tasks</h2>
+            <div class="task-input-container">
+                <input 
+                    type="text" 
+                    id="task-input" 
+                    class="task-input" 
+                    placeholder="Add a new task..."
+                    aria-label="New task description"
+                >
+                <button id="task-add" class="btn btn-primary">Add Task</button>
+            </div>
+            <div class="task-validation-message" id="task-validation"></div>
+            <ul class="task-list" id="task-list"></ul>
+        </section>
+
+        <!-- Link Manager Component -->
+        <section class="link-section" id="link-container">
+            <h2>Quick Links</h2>
+            <div class="link-input-container">
+                <input 
+                    type="text" 
+                    id="link-label-input" 
+                    class="link-input" 
+                    placeholder="Link label..."
+                    aria-label="Link label"
+                >
+                <input 
+                    type="text" 
+                    id="link-url-input" 
+                    class="link-input" 
+                    placeholder="URL..."
+                    aria-label="Link URL"
+                >
+                <button id="link-add" class="btn btn-primary">Add Link</button>
+            </div>
+            <div class="link-validation-message" id="link-validation"></div>
+            <div class="link-list" id="link-list"></div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

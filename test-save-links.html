@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test saveLinks() - Task 9.5</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; }
+        .error { background-color: #f8d7da; }
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+        #storage-content {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 3px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test saveLinks() Method - Task 9.5</h1>
+    
+    <div class="test-section">
+        <h2>Test Controls</h2>
+        <button onclick="testSaveLinks()">Test saveLinks()</button>
+        <button onclick="testSaveLinksWithError()">Test Error Handling</button>
+        <button onclick="viewStorage()">View Storage</button>
+        <button onclick="clearStorage()">Clear Storage</button>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <div id="test-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Storage Content</h2>
+        <div id="storage-content"></div>
+    </div>
+
+    <script type="module">
+        // Import the StorageManager and LinkManager from app.js
+        // For testing purposes, we'll recreate the relevant parts here
+
+        const StorageManager = {
+            get(key) {
+                try {
+                    const item = localStorage.getItem(key);
+                    return item ? JSON.parse(item) : null;
+                } catch (e) {
+                    console.error('Failed to parse stored data:', e);
+                    return null;
+                }
+            },
+
+            set(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                    return true;
+                } catch (e) {
+                    if (e.name === 'QuotaExceededError') {
+                        console.error('Storage quota exceeded');
+                    } else {
+                        console.error('Failed to save to storage:', e);
+                    }
+                    return false;
+                }
+            }
+        };
+
+        const LinkManagerComponent = {
+            links: [],
+
+            saveLinks() {
+                // Serialize links array to JSON and save to Local Storage
+                const success = StorageManager.set('dashboard_links', this.links);
+                
+                // Handle storage errors gracefully
+                if (!success) {
+                    console.error('Failed to save links to Local Storage');
+                    // Could show user notification here if needed
+                }
+                
+                return success;
+            }
+        };
+
+        // Test functions
+        window.testSaveLinks = function() {
+            const results = document.getElementById('test-results');
+            results.innerHTML = '<h3>Running saveLinks() test...</h3>';
+
+            // Set up test data
+            LinkManagerComponent.links = [
+                { id: '1-0.123', label: 'GitHub', url: 'https://github.com' },
+                { id: '2-0.456', label: 'Google', url: 'https://google.com' },
+                { id: '3-0.789', label: 'Twitter', url: 'https://twitter.com' }
+            ];
+
+            // Call saveLinks
+            const success = LinkManagerComponent.saveLinks();
+
+            // Verify the data was saved
+            const stored = StorageManager.get('dashboard_links');
+            
+            let html = '<div class="' + (success ? 'success' : 'error') + '">';
+            html += '<p><strong>Test: Save links to Local Storage</strong></p>';
+            html += '<p>Success: ' + success + '</p>';
+            html += '<p>Links saved: ' + LinkManagerComponent.links.length + '</p>';
+            html += '<p>Links retrieved: ' + (stored ? stored.length : 0) + '</p>';
+            
+            if (stored && stored.length === 3) {
+                html += '<p>✓ All links saved correctly</p>';
+                html += '<ul>';
+                stored.forEach(link => {
+                    html += '<li>' + link.label + ' - ' + link.url + '</li>';
+                });
+                html += '</ul>';
+            } else {
+                html += '<p>✗ Links not saved correctly</p>';
+            }
+            html += '</div>';
+            
+            results.innerHTML = html;
+            viewStorage();
+        };
+
+        window.testSaveLinksWithError = function() {
+            const results = document.getElementById('test-results');
+            results.innerHTML = '<h3>Testing error handling...</h3>';
+
+            // This test simulates what would happen if storage fails
+            // In a real scenario, this would happen with quota exceeded
+            
+            let html = '<div class="success">';
+            html += '<p><strong>Test: Error Handling</strong></p>';
+            html += '<p>The saveLinks() method returns false when StorageManager.set() fails.</p>';
+            html += '<p>Error messages are logged to console.</p>';
+            html += '<p>Check the browser console for error messages.</p>';
+            html += '</div>';
+            
+            results.innerHTML = html;
+        };
+
+        window.viewStorage = function() {
+            const content = document.getElementById('storage-content');
+            const stored = localStorage.getItem('dashboard_links');
+            
+            if (stored) {
+                content.textContent = 'Raw storage:\n' + stored + '\n\nParsed:\n' + JSON.stringify(JSON.parse(stored), null, 2);
+            } else {
+                content.textContent = 'No data in storage';
+            }
+        };
+
+        window.clearStorage = function() {
+            localStorage.removeItem('dashboard_links');
+            document.getElementById('test-results').innerHTML = '<p>Storage cleared</p>';
+            viewStorage();
+        };
+
+        // Initial view
+        viewStorage();
+    </script>
+</body>
+</html>

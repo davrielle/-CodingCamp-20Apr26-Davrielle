@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test openLink - Task 9.3</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        #test-results {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .test-pass {
+            color: green;
+            margin: 5px 0;
+        }
+        .test-fail {
+            color: red;
+            margin: 5px 0;
+        }
+        .info {
+            color: #666;
+            font-style: italic;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task 9.3: Link Click Handling Test</h1>
+    
+    <div class="test-section">
+        <h2>Manual Test</h2>
+        <p>Click the buttons below to test if links open in new tabs with proper security attributes:</p>
+        <button class="btn" onclick="testOpenLink('https://github.com')">Open GitHub</button>
+        <button class="btn" onclick="testOpenLink('https://google.com')">Open Google</button>
+        <button class="btn" onclick="testOpenLink('http://example.com')">Open Example (HTTP)</button>
+        <p class="info">Each click should open the URL in a new tab. Check that the new tab doesn't have access to the opener window (security feature).</p>
+    </div>
+
+    <div class="test-section">
+        <h2>Automated Tests</h2>
+        <button class="btn" onclick="runAutomatedTests()">Run Automated Tests</button>
+        <div id="test-results"></div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Test function that uses LinkManagerComponent.openLink
+        function testOpenLink(url) {
+            console.log('Testing openLink with URL:', url);
+            LinkManagerComponent.openLink(url);
+        }
+
+        // Automated tests
+        function runAutomatedTests() {
+            const results = [];
+            const output = document.getElementById('test-results');
+            output.innerHTML = '<h3>Running tests...</h3>';
+
+            // Test 1: openLink method exists
+            results.push({
+                name: 'openLink method exists',
+                pass: typeof LinkManagerComponent.openLink === 'function'
+            });
+
+            // Test 2: openLink method is not a placeholder
+            const openLinkSource = LinkManagerComponent.openLink.toString();
+            results.push({
+                name: 'openLink is implemented (not a placeholder)',
+                pass: !openLinkSource.includes('placeholder') && 
+                      !openLinkSource.includes('Implementation will be added')
+            });
+
+            // Test 3: openLink uses window.open
+            results.push({
+                name: 'openLink implementation uses window.open',
+                pass: openLinkSource.includes('window.open')
+            });
+
+            // Test 4: openLink uses _blank target
+            results.push({
+                name: 'openLink uses _blank target',
+                pass: openLinkSource.includes('_blank')
+            });
+
+            // Test 5: openLink sets opener to null (noopener security)
+            results.push({
+                name: 'openLink sets opener to null for security',
+                pass: openLinkSource.includes('opener') && openLinkSource.includes('null')
+            });
+
+            // Test 6: Mock window.open to verify behavior
+            const originalWindowOpen = window.open;
+            let windowOpenCalled = false;
+            let windowOpenArgs = [];
+            
+            window.open = function(...args) {
+                windowOpenCalled = true;
+                windowOpenArgs = args;
+                return { opener: 'test' }; // Mock window object
+            };
+
+            LinkManagerComponent.openLink('https://test.com');
+
+            results.push({
+                name: 'openLink calls window.open',
+                pass: windowOpenCalled
+            });
+
+            results.push({
+                name: 'openLink passes correct URL',
+                pass: windowOpenArgs[0] === 'https://test.com'
+            });
+
+            results.push({
+                name: 'openLink passes _blank as second argument',
+                pass: windowOpenArgs[1] === '_blank'
+            });
+
+            // Restore original window.open
+            window.open = originalWindowOpen;
+
+            // Display results
+            output.innerHTML = '<h3>Test Results</h3>' + results.map(result => 
+                `<div class="${result.pass ? 'test-pass' : 'test-fail'}">
+                    ${result.pass ? '✓' : '✗'} ${result.name}
+                </div>`
+            ).join('');
+
+            const passCount = results.filter(r => r.pass).length;
+            const totalCount = results.length;
+            output.innerHTML += `<div style="margin-top: 20px; font-weight: bold;">
+                ${passCount}/${totalCount} tests passed
+            </div>`;
+
+            if (passCount === totalCount) {
+                output.innerHTML += `<div class="test-pass" style="margin-top: 10px; font-size: 18px;">
+                    ✓ All tests passed! Task 9.3 implementation is correct.
+                </div>`;
+            }
+        }
+
+        // Run automated tests on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(runAutomatedTests, 500);
+        });
+    </script>
+</body>
+</html>

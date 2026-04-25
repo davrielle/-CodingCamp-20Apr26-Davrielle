@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Task Toggle</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body {
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .task-item {
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .task-checkbox {
+            cursor: pointer;
+        }
+        .task-text {
+            flex: 1;
+            cursor: pointer;
+        }
+        .btn-small {
+            padding: 5px 10px;
+            margin: 0 5px;
+            border: 1px solid #007bff;
+            background: #007bff;
+            color: white;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .btn-small:hover {
+            background: #0056b3;
+        }
+        .task-edit {
+            background: #28a745;
+            border-color: #28a745;
+        }
+        .task-delete {
+            background: #dc3545;
+            border-color: #dc3545;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task Toggle Test</h1>
+    
+    <div class="test-section">
+        <h2>Task Manager Component Test</h2>
+        <div class="task-input-container">
+            <input 
+                type="text" 
+                id="task-input" 
+                class="task-input" 
+                placeholder="Add a new task..."
+                style="padding: 8px; width: 300px; margin-right: 10px;"
+            >
+            <button id="task-add" class="btn btn-primary" style="padding: 8px 16px;">Add Task</button>
+        </div>
+        <div class="task-validation-message" id="task-validation" style="color: red; margin-top: 5px;"></div>
+        <ul class="task-list" id="task-list"></ul>
+        
+        <div class="status">
+            <h3>Status:</h3>
+            <div id="status-output">No tasks yet. Add a task and try toggling it!</div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Instructions:</h2>
+        <ol>
+            <li>Add a task using the input field above</li>
+            <li>Click on the checkbox or task text to toggle completion</li>
+            <li>Verify that completed tasks show strikethrough and reduced opacity</li>
+            <li>Verify that toggling again removes the styling</li>
+            <li>Refresh the page to verify tasks persist in Local Storage</li>
+        </ol>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Add status monitoring
+        const statusOutput = document.getElementById('status-output');
+        
+        // Monitor task changes
+        const originalToggleTask = TaskManagerComponent.toggleTask.bind(TaskManagerComponent);
+        TaskManagerComponent.toggleTask = function(id) {
+            originalToggleTask(id);
+            const task = this.tasks.find(t => t.id === id);
+            if (task) {
+                statusOutput.innerHTML = `
+                    <strong>Task toggled:</strong><br>
+                    ID: ${task.id}<br>
+                    Text: ${task.text}<br>
+                    Completed: ${task.completed}<br>
+                    <br>
+                    <strong>All tasks:</strong><br>
+                    ${this.tasks.map(t => `- ${t.text}: ${t.completed ? 'DONE' : 'TODO'}`).join('<br>')}
+                `;
+            }
+        };
+        
+        // Monitor task additions
+        const originalAddTask = TaskManagerComponent.addTask.bind(TaskManagerComponent);
+        TaskManagerComponent.addTask = function(text) {
+            originalAddTask(text);
+            if (this.tasks.length > 0) {
+                statusOutput.innerHTML = `
+                    <strong>Task added:</strong><br>
+                    Text: ${this.tasks[this.tasks.length - 1].text}<br>
+                    Total tasks: ${this.tasks.length}
+                `;
+            }
+        };
+    </script>
+</body>
+</html>

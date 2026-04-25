@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Task Edit Functionality</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .task-item {
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .task-text {
+            flex: 1;
+            cursor: pointer;
+        }
+        .task-edit-input {
+            flex: 1;
+            padding: 5px;
+            border: 2px solid #007bff;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .btn-small {
+            padding: 5px 10px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-small:hover {
+            background: #0056b3;
+        }
+        .task-validation-message {
+            color: red;
+            margin: 10px 0;
+            display: none;
+        }
+        #test-results {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+        .test-pass {
+            color: green;
+        }
+        .test-fail {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task Edit Functionality Test</h1>
+    
+    <div id="task-container">
+        <h2>Tasks</h2>
+        <div class="task-input-container">
+            <input 
+                type="text" 
+                id="task-input" 
+                placeholder="Add a new task..."
+            >
+            <button id="task-add" class="btn-small">Add Task</button>
+        </div>
+        <div class="task-validation-message" id="task-validation"></div>
+        <ul class="task-list" id="task-list"></ul>
+    </div>
+
+    <div id="test-results">
+        <h3>Test Results</h3>
+        <div id="results-content"></div>
+    </div>
+
+    <script type="module">
+        // Storage Manager Module
+        const StorageManager = {
+            get(key) {
+                try {
+                    const item = localStorage.getItem(key);
+                    return item ? JSON.parse(item) : null;
+                } catch (e) {
+                    console.error('Failed to parse stored data:', e);
+                    return null;
+                }
+            },
+
+            set(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                    return true;
+                } catch (e) {
+                    console.error('Failed to save to storage:', e);
+                    return false;
+                }
+            }
+        };
+
+        // Task Manager Component
+        const TaskManagerComponent = {
+            tasks: [],
+            editingTaskId: null,
+
+            init(containerElement) {
+                this.containerElement = containerElement;
+                this.taskInput = containerElement.querySelector('#task-input');
+                this.taskAddButton = containerElement.querySelector('#task-add');
+                this.taskList = containerElement.querySelector('#task-list');
+                this.taskValidation = containerElement.querySelector('#task-validation');
+
+                this.taskAddButton.addEventListener('click', () => {
+                    const text = this.taskInput.value;
+                    this.addTask(text);
+                });
+
+                this.taskInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        const text = this.taskInput.value;
+                        this.addTask(text);
+                    }
+                });
+
+                this.taskList.addEventListener('click', (e) => {
+                    const taskItem = e.target.closest('.task-item');
+                    if (!taskItem) return;
+
+                    const taskId = taskItem.dataset.taskId;
+
+                    if (e.target.classList.contains('task-edit')) {
+                        this.startEdit(taskId);
+                    }
+                });
+
+                this.loadTasks();
+            },
+
+            addTask(text) {
+                const trimmedText = text.trim();
+                
+                if (trimmedText.length === 0) {
+                    this.taskValidation.textContent = 'Task description cannot be empty';
+                    this.taskValidation.style.display = 'block';
+                    return;
+                }
+                
+                this.taskValidation.textContent = '';
+                this.taskValidation.style.display = 'none';
+                
+                const id = `${Date.now()}-${Math.random()}`;
+                
+                const task = {
+                    id: id,
+                    text: trimmedText,
+                    completed: false,
+                    createdAt: Date.now()
+                };
+                
+                this.tasks.push(task);
+                this.renderTask(task);
+                this.saveTasks();
+                this.taskInput.value = '';
+            },
+
+            editTask(id, newText) {
+                const trimmedText = newText.trim();
+                
+                if (trimmedText.length === 0) {
+                    this.exitEditMode(id);
+                    return;
+                }
+                
+                const task = this.tasks.find(t => t.id === id);
+                if (task) {
+                    task.text = trimmedText;
+                    this.saveTasks();
+                    this.exitEditMode(id);
+                }
+            },
+
+            startEdit(id) {
+                this.editingTaskId = id;
+                
+                const task = this.tasks.find(t => t.id === id);
+                if (!task) return;
+                
+                const taskItem = this.taskList.querySelector(`[data-task-id="${id}"]`);
+                if (!taskItem) return;
+                
+                const taskTextSpan = taskItem.querySelector('.task-text');
+                if (!taskTextSpan) return;
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'task-edit-input';
+                input.value = task.text;
+                
+                input.addEventListener('blur', () => {
+                    this.editTask(id, input.value);
+                });
+                
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.editTask(id, input.value);
+                    }
+                });
+                
+                taskTextSpan.replaceWith(input);
+                input.focus();
+                input.select();
+            },
+
+            exitEditMode(id) {
+                this.editingTaskId = null;
+                
+                const task = this.tasks.find(t => t.id === id);
+                if (!task) return;
+                
+                const taskItem = this.taskList.querySelector(`[data-task-id="${id}"]`);
+                if (!taskItem) return;
+                
+                const input = taskItem.querySelector('.task-edit-input');
+                if (!input) return;
+                
+                const span = document.createElement('span');
+                span.className = 'task-text';
+                span.textContent = task.text;
+                
+                input.replaceWith(span);
+            },
+
+            saveTasks() {
+                StorageManager.set('dashboard_tasks', this.tasks);
+            },
+
+            loadTasks() {
+                const storedTasks = StorageManager.get('dashboard_tasks');
+                if (storedTasks && Array.isArray(storedTasks)) {
+                    this.tasks = storedTasks;
+                    this.renderTasks();
+                } else {
+                    this.tasks = [];
+                }
+            },
+
+            renderTasks() {
+                this.taskList.innerHTML = '';
+                this.tasks.forEach(task => {
+                    this.renderTask(task);
+                });
+            },
+
+            renderTask(task) {
+                const taskItem = document.createElement('li');
+                taskItem.className = 'task-item';
+                taskItem.dataset.taskId = task.id;
+
+                taskItem.innerHTML = `
+                    <span class="task-text">${this.escapeHtml(task.text)}</span>
+                    <button class="task-edit btn-small">Edit</button>
+                `;
+
+                this.taskList.appendChild(taskItem);
+            },
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            const taskContainer = document.getElementById('task-container');
+            TaskManagerComponent.init(taskContainer);
+
+            // Run automated tests
+            runTests();
+        });
+
+        // Automated tests
+        function runTests() {
+            const results = [];
+            
+            // Clear storage
+            localStorage.clear();
+            
+            // Test 1: Add a task
+            TaskManagerComponent.addTask('Test task 1');
+            results.push({
+                name: 'Add task',
+                pass: TaskManagerComponent.tasks.length === 1 && TaskManagerComponent.tasks[0].text === 'Test task 1'
+            });
+
+            // Test 2: Edit task with valid text
+            const taskId = TaskManagerComponent.tasks[0].id;
+            TaskManagerComponent.editTask(taskId, 'Updated task 1');
+            results.push({
+                name: 'Edit task with valid text',
+                pass: TaskManagerComponent.tasks[0].text === 'Updated task 1'
+            });
+
+            // Test 3: Edit task with whitespace trimming
+            TaskManagerComponent.editTask(taskId, '  Trimmed text  ');
+            results.push({
+                name: 'Edit task trims whitespace',
+                pass: TaskManagerComponent.tasks[0].text === 'Trimmed text'
+            });
+
+            // Test 4: Reject empty text
+            const beforeText = TaskManagerComponent.tasks[0].text;
+            TaskManagerComponent.editTask(taskId, '');
+            results.push({
+                name: 'Reject empty text',
+                pass: TaskManagerComponent.tasks[0].text === beforeText
+            });
+
+            // Test 5: Reject whitespace-only text
+            TaskManagerComponent.editTask(taskId, '   ');
+            results.push({
+                name: 'Reject whitespace-only text',
+                pass: TaskManagerComponent.tasks[0].text === beforeText
+            });
+
+            // Test 6: Storage persistence
+            const storedTasks = StorageManager.get('dashboard_tasks');
+            results.push({
+                name: 'Storage persistence',
+                pass: storedTasks && storedTasks.length === 1 && storedTasks[0].text === 'Trimmed text'
+            });
+
+            // Display results
+            const resultsContent = document.getElementById('results-content');
+            resultsContent.innerHTML = results.map(r => 
+                `<div class="${r.pass ? 'test-pass' : 'test-fail'}">
+                    ${r.pass ? '✓' : '✗'} ${r.name}
+                </div>`
+            ).join('');
+
+            const passCount = results.filter(r => r.pass).length;
+            resultsContent.innerHTML += `<div style="margin-top: 10px; font-weight: bold;">
+                ${passCount}/${results.length} tests passed
+            </div>`;
+        }
+    </script>
+</body>
+</html>

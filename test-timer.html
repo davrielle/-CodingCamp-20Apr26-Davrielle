@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Timer Component Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .timer-section {
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            background: #f9f9f9;
+            text-align: center;
+        }
+        .timer-display {
+            font-size: 72px;
+            font-weight: bold;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+        }
+        .timer-controls {
+            margin: 20px 0;
+        }
+        .btn {
+            padding: 12px 24px;
+            margin: 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #0056b3;
+        }
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        .timer-completion {
+            font-size: 24px;
+            margin-top: 20px;
+            min-height: 30px;
+        }
+        .timer-complete {
+            color: #28a745;
+            font-weight: bold;
+            animation: pulse 1s ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .test-controls {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        .test-results {
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Focus Timer Component Test</h1>
+    
+    <section class="timer-section" id="timer-container">
+        <h2>Focus Timer</h2>
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="timer-controls">
+            <button id="timer-start" class="btn btn-primary">Start</button>
+            <button id="timer-stop" class="btn btn-secondary">Stop</button>
+            <button id="timer-reset" class="btn btn-secondary">Reset</button>
+        </div>
+        <div class="timer-completion" id="timer-completion"></div>
+    </section>
+
+    <div class="test-controls">
+        <h2>Test Controls</h2>
+        <button class="btn btn-secondary" onclick="testTimerLogic()">Test Timer Logic</button>
+        <button class="btn btn-secondary" onclick="setTimer(5)">Set to 5 seconds (for quick test)</button>
+        <button class="btn btn-secondary" onclick="setTimer(1500)">Reset to 25 minutes</button>
+        <button class="btn btn-secondary" onclick="checkState()">Check State</button>
+        <div id="test-results" class="test-results"></div>
+    </div>
+
+    <script>
+        // Copy the FocusTimerComponent from app.js
+        const FocusTimerComponent = {
+            // State
+            totalSeconds: 1500,        // 25 minutes
+            remainingSeconds: 1500,
+            isRunning: false,
+            intervalId: null,
+
+            init(containerElement) {
+                this.containerElement = containerElement;
+                this.timerDisplay = containerElement.querySelector('#timer-display');
+                this.startButton = containerElement.querySelector('#timer-start');
+                this.stopButton = containerElement.querySelector('#timer-stop');
+                this.resetButton = containerElement.querySelector('#timer-reset');
+                this.completionIndicator = containerElement.querySelector('#timer-completion');
+
+                // Set up event listeners
+                this.startButton.addEventListener('click', () => this.start());
+                this.stopButton.addEventListener('click', () => this.stop());
+                this.resetButton.addEventListener('click', () => this.reset());
+
+                // Initial display update
+                this.updateDisplay();
+            },
+
+            start() {
+                if (this.isRunning) {
+                    return; // Prevent multiple intervals
+                }
+
+                this.isRunning = true;
+                this.startButton.disabled = true;
+
+                this.intervalId = setInterval(() => {
+                    if (this.remainingSeconds > 0) {
+                        this.remainingSeconds--;
+                        this.updateDisplay();
+                    } else {
+                        // Timer completed
+                        this.stop();
+                        this.showCompletion();
+                    }
+                }, 1000);
+            },
+
+            stop() {
+                if (this.intervalId !== null) {
+                    clearInterval(this.intervalId);
+                    this.intervalId = null;
+                }
+                this.isRunning = false;
+                this.startButton.disabled = false;
+            },
+
+            reset() {
+                this.stop();
+                this.remainingSeconds = this.totalSeconds;
+                this.updateDisplay();
+                this.hideCompletion();
+            },
+
+            updateDisplay() {
+                const minutes = Math.floor(this.remainingSeconds / 60);
+                const seconds = this.remainingSeconds % 60;
+                this.timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            },
+
+            showCompletion() {
+                this.completionIndicator.textContent = 'Focus session complete!';
+                this.completionIndicator.classList.add('timer-complete');
+                
+                // Optional: Play audio notification
+                this.playCompletionSound();
+            },
+
+            playCompletionSound() {
+                try {
+                    // Create a simple beep sound using Web Audio API
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    // Configure the beep sound
+                    oscillator.frequency.value = 800; // Frequency in Hz
+                    oscillator.type = 'sine';
+                    
+                    // Fade in and out for a pleasant sound
+                    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                    gainNode.gain.linearRampToValueAtTime(0.3, audioContext.currentTime + 0.1);
+                    gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.5);
+                    
+                    // Play the sound
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (e) {
+                    // Silently fail if audio is not supported
+                    console.log('Audio notification not available:', e);
+                }
+            },
+
+            hideCompletion() {
+                this.completionIndicator.textContent = '';
+                this.completionIndicator.classList.remove('timer-complete');
+            },
+
+            destroy() {
+                this.stop();
+            }
+        };
+
+        // Initialize on load
+        const container = document.getElementById('timer-container');
+        FocusTimerComponent.init(container);
+
+        // Test functions
+        function testTimerLogic() {
+            let results = '<h3>Timer Logic Test Results:</h3>';
+            let allPassed = true;
+
+            // Test 1: Initial state
+            const test1 = FocusTimerComponent.remainingSeconds === 1500;
+            results += `<div style="color: ${test1 ? 'green' : 'red'}">
+                Initial state (1500 seconds): ${test1 ? '✓' : '✗'}
+            </div>`;
+            allPassed = allPassed && test1;
+
+            // Test 2: Display format
+            const test2 = FocusTimerComponent.timerDisplay.textContent === '25:00';
+            results += `<div style="color: ${test2 ? 'green' : 'red'}">
+                Display format (25:00): ${test2 ? '✓' : '✗'}
+            </div>`;
+            allPassed = allPassed && test2;
+
+            // Test 3: Start button enabled when not running
+            const test3 = !FocusTimerComponent.startButton.disabled && !FocusTimerComponent.isRunning;
+            results += `<div style="color: ${test3 ? 'green' : 'red'}">
+                Start button enabled when not running: ${test3 ? '✓' : '✗'}
+            </div>`;
+            allPassed = allPassed && test3;
+
+            results += `<div style="margin-top: 10px; font-weight: bold; color: ${allPassed ? 'green' : 'red'}">
+                ${allPassed ? 'All tests passed!' : 'Some tests failed!'}
+            </div>`;
+
+            document.getElementById('test-results').innerHTML = results;
+        }
+
+        function setTimer(seconds) {
+            FocusTimerComponent.stop();
+            FocusTimerComponent.totalSeconds = seconds;
+            FocusTimerComponent.remainingSeconds = seconds;
+            FocusTimerComponent.updateDisplay();
+            FocusTimerComponent.hideCompletion();
+            document.getElementById('test-results').innerHTML = 
+                `<div style="color: blue;">Timer set to ${seconds} seconds</div>`;
+        }
+
+        function checkState() {
+            const state = {
+                remainingSeconds: FocusTimerComponent.remainingSeconds,
+                isRunning: FocusTimerComponent.isRunning,
+                startButtonDisabled: FocusTimerComponent.startButton.disabled,
+                display: FocusTimerComponent.timerDisplay.textContent
+            };
+
+            let results = '<h3>Current State:</h3>';
+            results += `<div>Remaining Seconds: ${state.remainingSeconds}</div>`;
+            results += `<div>Is Running: ${state.isRunning}</div>`;
+            results += `<div>Start Button Disabled: ${state.startButtonDisabled}</div>`;
+            results += `<div>Display: ${state.display}</div>`;
+
+            document.getElementById('test-results').innerHTML = results;
+        }
+    </script>
+</body>
+</html>
